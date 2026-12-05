@@ -1,0 +1,624 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #ecdfbd;
+  --paper-hi: #f4ead0;
+  --paper-deep: #dccb9d;
+  --ink: #2b2118;
+  --ink-soft: #5a4733;
+  --oxblood: #7a2e22;
+  --bronze-hi: #d2ab70;
+  --bronze: #96723e;
+  --bronze-lo: #5e4524;
+  --era: #9e2f35; /* set per active era from React */
+  --font-display: "Cinzel", Georgia, serif;
+  --font-body: "EB Garamond", "Frank Ruhl Libre", Georgia, serif;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+}
+
+a {
+  color: var(--oxblood);
+  text-underline-offset: 2px;
+}
+
+/* ---------- stage and paper overlay ---------- */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.map-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.paper {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  background:
+    radial-gradient(ellipse at center, transparent 52%, rgba(92, 62, 24, 0.42) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .36  0 0 0 0 .25  0 0 0 0 .1  0 0 0 .45 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ---------- plates: parchment panels with a double rule ---------- */
+
+.plate {
+  position: absolute;
+  z-index: 10;
+  box-sizing: border-box;
+  background: color-mix(in srgb, var(--paper-hi) 94%, transparent);
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 3px var(--paper-hi),
+    inset 0 0 0 4px rgba(43, 33, 24, 0.55),
+    0 6px 18px rgba(43, 33, 24, 0.28);
+  color: var(--ink);
+}
+
+.plate button {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------- cartouche, compass ---------- */
+
+.cartouche {
+  top: 16px;
+  left: 16px;
+  padding: 10px 20px 12px;
+}
+
+.cartouche h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.35rem;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+}
+
+.cartouche p {
+  margin: 4px 0 0;
+  padding-top: 5px;
+  border-top: 2px solid var(--era);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.compass {
+  position: absolute;
+  z-index: 6;
+  top: 6px;
+  right: 64px;
+  width: 76px;
+  color: var(--ink-soft);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.maplibregl-ctrl-top-right {
+  z-index: 11;
+}
+
+.maplibregl-ctrl-group {
+  background: var(--paper-hi) !important;
+  border: 1px solid var(--ink);
+  border-radius: 3px !important;
+  box-shadow: 0 3px 10px rgba(43, 33, 24, 0.25) !important;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid rgba(43, 33, 24, 0.35) !important;
+}
+
+.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: sepia(1) saturate(0.6) brightness(0.55);
+}
+
+/* ---------- legend ---------- */
+
+.legend {
+  top: 104px;
+  left: 16px;
+  width: 262px;
+  max-height: calc(100% - 104px - 200px);
+  overflow-y: auto;
+  padding: 8px 10px;
+}
+
+.legend-toggle {
+  display: none;
+}
+
+.legend-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend-item {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.legend-item:hover {
+  background: color-mix(in srgb, var(--paper-deep) 60%, transparent);
+}
+
+.legend-item[aria-current="true"] {
+  background: color-mix(in srgb, var(--era) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--era);
+}
+
+.legend-icon {
+  width: 26px;
+  height: 26px;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+}
+
+.legend-text {
+  display: grid;
+  line-height: 1.15;
+}
+
+.legend-name {
+  font-size: 1rem;
+}
+
+.legend-item[aria-current="true"] .legend-name {
+  font-weight: 600;
+}
+
+.legend-range {
+  font-size: 0.82rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.legend-count {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- bottom: slider and credits ---------- */
+
+.bottom {
+  position: absolute;
+  z-index: 10;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 16px 6px;
+  pointer-events: none;
+}
+
+.bottom > * {
+  pointer-events: auto;
+}
+
+.slider {
+  --thumb: 30px;
+  position: relative;
+  width: min(980px, 100%);
+  padding: 12px 26px 10px;
+}
+
+.slider-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+  margin-bottom: 4px;
+}
+
+.slider-era {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.1rem;
+  letter-spacing: 0.04em;
+}
+
+.slider-dates {
+  margin: 0;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.ticks,
+.tick-names {
+  display: flex;
+  justify-content: space-between;
+}
+
+.tick {
+  width: var(--thumb);
+  height: var(--thumb);
+  padding: 3px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.tick-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  transition: transform 0.15s;
+}
+
+.tick[aria-pressed="true"] .tick-icon {
+  transform: scale(1.2);
+}
+
+.tick-names {
+  display: none;
+  margin-top: 3px;
+}
+
+.tick-name {
+  position: relative;
+  width: var(--thumb);
+  height: 1.1em;
+  font-size: 0.78rem;
+  line-height: 1.1;
+  color: var(--ink-soft);
+}
+
+.tick-name > span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.tick-name[data-active="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* the engraved bronze bar */
+.bar {
+  display: block;
+  width: 100%;
+  height: var(--thumb);
+  margin: 0;
+  background: transparent;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.bar::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(var(--bronze-hi), var(--bronze) 55%, var(--bronze-lo));
+  box-shadow:
+    inset 0 1px 1px rgba(255, 238, 196, 0.55),
+    inset 0 -2px 3px rgba(40, 25, 10, 0.55),
+    0 1px 0 rgba(255, 244, 218, 0.7);
+}
+
+.bar::-moz-range-track {
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(var(--bronze-hi), var(--bronze) 55%, var(--bronze-lo));
+  box-shadow:
+    inset 0 1px 1px rgba(255, 238, 196, 0.55),
+    inset 0 -2px 3px rgba(40, 25, 10, 0.55),
+    0 1px 0 rgba(255, 244, 218, 0.7);
+}
+
+.bar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--era) 62%, white), var(--era) 58%, color-mix(in srgb, var(--era) 65%, black));
+  box-shadow:
+    0 0 0 2px var(--bronze-lo),
+    0 0 0 4px var(--paper-hi),
+    inset 0 0 0 4px rgba(255, 255, 255, 0.22),
+    0 3px 6px rgba(20, 10, 0, 0.5);
+}
+
+.bar::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--era) 62%, white), var(--era) 58%, color-mix(in srgb, var(--era) 65%, black));
+  box-shadow:
+    0 0 0 2px var(--bronze-lo),
+    0 0 0 4px var(--paper-hi),
+    inset 0 0 0 4px rgba(255, 255, 255, 0.22),
+    0 3px 6px rgba(20, 10, 0, 0.5);
+}
+
+.bar:focus-visible {
+  outline: none;
+}
+
+.bar:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.bar:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.legend-item:focus-visible,
+.tick:focus-visible,
+.card-close:focus-visible,
+.legend-toggle:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.credits {
+  max-width: 980px;
+  margin: 0;
+  padding-top: 6px;
+  font-size: 0.74rem;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--ink-soft);
+  text-shadow: 0 0 4px var(--paper), 0 0 4px var(--paper);
+}
+
+.credits a {
+  color: inherit;
+}
+
+.credits code {
+  font-size: 0.9em;
+  background: rgba(43, 33, 24, 0.08);
+  padding: 0 3px;
+}
+
+/* ---------- site card ---------- */
+
+.card {
+  top: 92px;
+  right: 16px;
+  width: 360px;
+  max-height: calc(100% - 92px - 200px);
+  overflow-y: auto;
+  padding: 18px 20px 16px;
+}
+
+.card-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 2px;
+  background: none;
+  cursor: pointer;
+}
+
+.card-image {
+  display: block;
+  width: 100%;
+  max-height: 170px;
+  margin-bottom: 12px;
+  object-fit: cover;
+  border: 1px solid var(--ink);
+  filter: sepia(0.35) contrast(0.95);
+}
+
+.card-title {
+  margin: 0 32px 2px 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.card-he {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  text-align: left;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 8px 1px 6px;
+  border: 1px solid var(--ink-soft);
+  border-radius: 2px;
+  font-size: 0.85rem;
+}
+
+.chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.card-dates {
+  margin: 0 0 8px;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.card-text {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.5;
+}
+
+.card-credit {
+  margin: 4px 0 0;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+}
+
+.card-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 12px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px dotted var(--ink-soft);
+  list-style: none;
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 767px) {
+  .compass {
+    display: none;
+  }
+
+  .cartouche {
+    top: 10px;
+    left: 10px;
+    padding: 7px 14px 9px;
+  }
+
+  .cartouche h1 {
+    font-size: 1.1rem;
+  }
+
+  .cartouche p {
+    display: none;
+  }
+
+  .legend {
+    top: 64px;
+    left: 10px;
+    width: min(86vw, 300px);
+    max-height: calc(100% - 64px - 230px);
+    padding: 6px 8px;
+  }
+
+  .legend-toggle {
+    display: block;
+    width: 100%;
+    padding: 2px 4px;
+    border: 0;
+    background: none;
+    text-align: left;
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+    cursor: pointer;
+  }
+
+  .legend-list {
+    display: none;
+    margin-top: 4px;
+  }
+
+  .legend.open .legend-list {
+    display: block;
+  }
+
+  .card {
+    top: auto;
+    right: 10px;
+    bottom: 176px;
+    left: 10px;
+    width: auto;
+    max-height: 42%;
+    padding: 14px 16px 12px;
+  }
+
+  .slider {
+    --thumb: 24px;
+    padding: 10px 16px 8px;
+  }
+
+  .bottom {
+    padding: 0 10px 4px;
+  }
+
+  .credits {
+    font-size: 0.66rem;
+  }
+}
+
+@media (min-width: 768px) {
+  .legend-list {
+    display: block;
+  }
+}
+
+@media (min-width: 960px) {
+  .tick-names {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

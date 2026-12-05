@@ -1,0 +1,21 @@
+{
+ "generated": "2026-12-05T22:14:09.840Z",
+ "sites": 51,
+ "polygons": 35,
+ "perEra": {
+  "canaanite": 16,
+  "philistine": 4,
+  "israelite": 16,
+  "persian": 10,
+  "hellenistic": 14,
+  "nabataean": 5,
+  "hasmonean": 7,
+  "roman": 26,
+  "byzantine": 27,
+  "early-islamic": 21,
+  "crusader": 20,
+  "mamluk": 8,
+  "ottoman": 9
+ },
+ "sample": true
+}

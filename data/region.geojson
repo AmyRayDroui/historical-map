@@ -1,0 +1,50 @@
+{
+  "type": "FeatureCollection",
+  "properties": {
+    "approximate": true,
+    "note": "STUDY REGION, hand-drawn and generous. Clip polygon for the data script, not a border. Roles: main = Israel, the West Bank, Gaza, western Jordan, southern Lebanon and east Sinai; golan = optional add-on controlled by the --golan flag."
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "role": "main", "note": "Israel, West Bank, Gaza, Jordan west of 36.6E, Lebanon south of Sidon, Sinai east of 33.4E" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [33.4, 31.6],
+            [33.4, 33.65],
+            [35.45, 33.65],
+            [35.62, 33.45],
+            [35.62, 32.7],
+            [36.6, 32.7],
+            [36.6, 30.2],
+            [36.0, 29.35],
+            [34.7, 28.9],
+            [34.2, 27.6],
+            [33.4, 27.6],
+            [33.4, 31.6]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": { "role": "golan", "note": "Golan Heights and the slopes of Mount Hermon (coarse)" },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [35.62, 32.7],
+            [35.62, 33.45],
+            [35.95, 33.5],
+            [36.1, 33.1],
+            [36.05, 32.8],
+            [35.95, 32.7],
+            [35.62, 32.7]
+          ]
+        ]
+      }
+    }
+  ]
+}
