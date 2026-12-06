@@ -1,33 +1,15 @@
 /**
  * npm run levant
  * Southern Levant Through Time (CC BY 4.0) → two files the map draws:
- *   public/data/places.geojson  places with the name in use in each era (`n_<era>` properties)
- *   public/data/realms.geojson  the sourced territories in force in each era
- * Each era is read at one reference year (ERA_YEAR), so an era shows one coherent moment, not a blend.
- * Flags: --golan  --refresh (re-download into .cache/levant/)
+ *   public/data/places.geojson  places, each with its dated names (`names`: [from, to, text, primary])
+ *   public/data/realms.geojson  the sourced territories, each with the years it held (`t0`, `t1`)
+ * The map picks names and realms for the year on the slider, so eras can overlap.
+ * Flags: --no-golan  --refresh (re-download into .cache/levant/)
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Feature, FeatureCollection, Geometry, Point, Position } from "geojson";
-import { ERAS, type EraId } from "../lib/eras";
 import { loadLevant, type LevantName, type LevantPlace, type LevantTerritory } from "./lib/levant";
 import { makeClipper } from "./lib/region";
-
-/** The year each era is read at. It must fall inside the era (checked below). */
-export const ERA_YEAR: Record<EraId, number> = {
-  canaanite: -1300, // Egyptian rule of Canaan, the Amarna-period city-states
-  philistine: -1050,
-  israelite: -850, // the divided monarchy
-  persian: -450,
-  hellenistic: -250,
-  nabataean: 50, // the kingdom at its widest, beside the Roman province of Judaea
-  hasmonean: -90,
-  roman: 150, // Syria Palaestina; Jerusalem is Aelia Capitolina
-  byzantine: 500,
-  "early-islamic": 800,
-  crusader: 1150,
-  mamluk: 1350,
-  ottoman: 1895,
-};
 
 /** Empires whose polygon would cover the whole map; their provinces say more, so only those are drawn. */
 const UMBRELLA = new Set(["achaemenid-empire", "roman-empire", "byzantine-empire", "abbasid-caliphate", "mamluk-sultanate", "ottoman-empire"]);
@@ -59,18 +41,16 @@ function span(n: LevantName, modernFloor: number): [number, number] {
   return [s ?? -Infinity, e ?? Infinity];
 }
 
-/** The name in use at `year`: primary names first, then the one adopted most recently (Caesarea over Straton's Tower). */
-function nameAt(place: LevantPlace, year: number): string | null {
+/** Every name with the years it was in use, for the map to pick from. 9999 means still in use. */
+function namesOf(place: LevantPlace): [number, number, string, number][] {
   const names = place.names ?? [];
   // A dated modern name (Tel Aviv 1909, Eilat 1949) means the undated ones cannot be older than that.
   const floor = Math.min(...names.map((n) => n.start?.year ?? Infinity).filter((y) => y >= UNDATED_FROM));
   const modernFloor = Number.isFinite(floor) ? floor : UNDATED_FROM;
-  const live = names
-    .map((n, i) => ({ n, i, s: span(n, modernFloor) }))
-    .filter(({ s }) => s[0] <= year && year <= s[1])
-    .sort((a, b) => Number(!!b.n.primary) - Number(!!a.n.primary) || b.s[0] - a.s[0] || a.i - b.i);
-  const best = live[0]?.n;
-  return best ? (best.display?.en ?? best.text) : null;
+  return names.map((n) => {
+    const [s, e] = span(n, modernFloor);
+    return [s === -Infinity ? -9999 : s, e === Infinity ? 9999 : e, n.display?.en ?? n.text, n.primary ? 1 : 0];
+  });
 }
 
 /** Lower sorts first when labels collide. */
@@ -79,66 +59,48 @@ const rankOf = (kind: string[] = []) => Math.min(...kind.map((k) => KIND_RANK[k]
 
 function buildPlaces(places: LevantPlace[], inside: (lon: number, lat: number) => boolean) {
   const features: Feature<Point>[] = [];
-  const perEra = Object.fromEntries(ERAS.map((e) => [e.id, 0])) as Record<EraId, number>;
   for (const p of places) {
     if (!p.coords || SKIP_PLACES.has(p.id) || !inside(p.coords[0], p.coords[1])) continue;
-    const props: Record<string, string | number> = { id: p.id, name_en: p.name.en, kind: (p.kind ?? []).join(","), rank: rankOf(p.kind) };
+    const names = namesOf(p);
+    if (!names.length) continue;
+    const props: Record<string, unknown> = { id: p.id, name_en: p.name.en, kind: (p.kind ?? []).join(","), rank: rankOf(p.kind), names };
     if (p.wikidata) props.wikidata = p.wikidata;
-    let any = false;
-    for (const e of ERAS) {
-      const n = nameAt(p, ERA_YEAR[e.id]);
-      if (n) {
-        props[`n_${e.id}`] = n;
-        perEra[e.id]++;
-        any = true;
-      }
-    }
-    if (any) features.push({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: p.coords.map((c) => Math.round(c * 1e5) / 1e5) } });
+    features.push({ type: "Feature", properties: props, geometry: { type: "Point", coordinates: p.coords.map((c) => Math.round(c * 1e5) / 1e5) } });
   }
-  return { fc: { type: "FeatureCollection", features } as FeatureCollection<Point>, perEra };
+  return { type: "FeatureCollection", features } as FeatureCollection<Point>;
 }
 
 // ---- realms --------------------------------------------------------------------------------------
 
 function buildRealms(territories: FeatureCollection<Geometry, LevantTerritory>, polities: { id: string; name: { en: string } }[]) {
   const names = Object.fromEntries(polities.map((p) => [p.id, p.name.en]));
-  const features: Feature<Geometry>[] = [];
-  const perEra: Record<string, string[]> = {};
-  for (const e of ERAS) {
-    const y = ERA_YEAR[e.id];
-    if (y < e.start || y > e.end) throw new Error(`ERA_YEAR for ${e.id} (${y}) is outside the era ${e.start}..${e.end}`);
-    const active = territories.features.filter((f) => f.properties.t0 <= y && y <= (f.properties.t1 ?? Infinity) && !UMBRELLA.has(f.properties.owner));
-    const owners = [...new Set(active.map((f) => f.properties.owner))].sort();
-    perEra[e.id] = owners;
-    for (const f of active) {
-      features.push({
-        type: "Feature",
-        properties: {
-          era: e.id,
-          owner: f.properties.owner,
-          name: realmLabel(names[f.properties.owner] ?? f.properties.owner),
-          tone: owners.indexOf(f.properties.owner) % 3, // only tells neighbours apart
-          certainty: f.properties.certainty,
-          confidence: f.properties.confidence,
-        },
-        geometry: { ...f.geometry, coordinates: roundCoords((f.geometry as { coordinates: unknown }).coordinates) } as Geometry,
-      });
-    }
-  }
-  return { fc: { type: "FeatureCollection", features } as FeatureCollection<Geometry>, perEra };
+  const tone = (owner: string) => [...owner].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 3; // only tells neighbours apart
+  const features: Feature<Geometry>[] = territories.features
+    .filter((f) => !UMBRELLA.has(f.properties.owner))
+    .map((f) => ({
+      type: "Feature",
+      properties: {
+        owner: f.properties.owner,
+        name: realmLabel(names[f.properties.owner] ?? f.properties.owner),
+        tone: tone(f.properties.owner),
+        certainty: f.properties.certainty,
+        confidence: f.properties.confidence,
+        t0: f.properties.t0,
+        t1: f.properties.t1 ?? 9999,
+      },
+      geometry: { ...f.geometry, coordinates: roundCoords((f.geometry as { coordinates: unknown }).coordinates) } as Geometry,
+    }));
+  return { type: "FeatureCollection", features } as FeatureCollection<Geometry>;
 }
 
 async function main() {
   const levant = await loadLevant();
-  const inside = makeClipper();
-  const places = buildPlaces(levant.places, inside);
+  const places = buildPlaces(levant.places, makeClipper());
   const realms = buildRealms(levant.territories, levant.polities);
   mkdirSync("public/data", { recursive: true });
-  writeFileSync("public/data/places.geojson", JSON.stringify(places.fc));
-  writeFileSync("public/data/realms.geojson", JSON.stringify(realms.fc));
-  console.log(`places: ${places.fc.features.length} in the region; named per era: ${ERAS.map((e) => `${e.id} ${places.perEra[e.id]}`).join(", ")}`);
-  console.log(`realms: ${realms.fc.features.length} features`);
-  for (const e of ERAS) console.log(`  ${e.id} @${ERA_YEAR[e.id]}: ${realms.perEra[e.id].join(", ")}`);
+  writeFileSync("public/data/places.geojson", JSON.stringify(places));
+  writeFileSync("public/data/realms.geojson", JSON.stringify(realms));
+  console.log(`places: ${places.features.length} in the region; realms: ${realms.features.length} territories`);
 }
 
 main().catch((e) => {

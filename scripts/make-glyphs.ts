@@ -20,7 +20,7 @@ const FONT_SIZE = 24;
 const BUFFER = 3;
 const OUT = "public/fonts";
 // Same ranges as the vendored Noto Sans: Latin, Latin Ext-A/B, Hebrew, Arabic, general punctuation.
-const RANGES: [number, number][] = [[0, 255], [256, 511], [1280, 1535], [1536, 1791], [8192, 8447]];
+const RANGES: [number, number][] = [[0, 255], [256, 511], [1280, 1535], [1536, 1791], [7680, 7935], [8192, 8447]];
 
 const fontsource = (pkg: string, file: string) => join("node_modules/@fontsource", pkg, "files", file);
 
@@ -156,7 +156,7 @@ function fontGlyphs(name: string, [start, end]: [number, number]): GlyphSet {
 function pbfGlyphs(name: string, [start, end]: [number, number]): GlyphSet {
   const out: GlyphSet = new Map();
   const file = join(OUT, name, `${start}-${end}.pbf`);
-  if (!existsSync(file)) throw new Error(`${file} is missing: stacks may only fall back to fonts vendored in ${OUT}`);
+  if (!existsSync(file)) return out; // the vendored Noto stops short of this range; the serif fonts cover it
   readFields(readFileSync(file), (f, stack) => {
     if (f !== 1) return;
     readFields(stack as Uint8Array, (sf, glyph) => {

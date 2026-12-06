@@ -1,7 +1,7 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import MapGL, {
   Layer,
   Source,
@@ -11,13 +11,14 @@ import MapGL, {
 } from "react-map-gl/maplibre";
 import type { ExpressionSpecification, FilterSpecification, SymbolLayerSpecification } from "maplibre-gl";
 import { BASE } from "@/lib/base";
-import type { Era } from "@/lib/eras";
+import type { Feature, FeatureCollection } from "geojson";
+import { controllingEra } from "@/lib/eras";
 import { buildStyle } from "@/lib/mapStyle";
 import type { SiteProps } from "@/lib/types";
 import { eraIconImages } from "./era-icons";
 
 interface Props {
-  era: Era;
+  year: number;
   selectedId: string | null;
   onSelect: (site: SiteProps | null) => void;
 }
@@ -40,7 +41,16 @@ const NAME_STACKS = {
 // Realm ink by `tone`, so neighbouring realms are told apart whatever the era colour is.
 const REALM_TONE: ExpressionSpecification = ["match", ["get", "tone"], 0, "#7a2e22", 1, "#2f5d7a", "#5f6a2e"];
 
-export default function AntiquitiesMap({ era, selectedId, onSelect }: Props) {
+/** Dated names of a place: [from, to, text, primary]. The one in use wins; primary names first, then the newest. */
+type NameSpan = [number, number, string, number];
+function nameAt(names: NameSpan[], year: number): string | null {
+  const live = names.filter(([s, e]) => s <= year && year <= e).sort((a, b) => b[3] - a[3] || b[0] - a[0]);
+  return live[0]?.[2] ?? null;
+}
+
+const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
+
+export default function AntiquitiesMap({ year, selectedId, onSelect }: Props) {
   const mapRef = useRef<MapRef>(null);
   const [iconsReady, setIconsReady] = useState(false);
   const [cursor, setCursor] = useState("");
@@ -49,41 +59,61 @@ export default function AntiquitiesMap({ era, selectedId, onSelect }: Props) {
     typeof window === "undefined" ? "" : `${window.location.origin}${BASE}`;
   const style = useMemo(() => buildStyle(origin), [origin]);
 
-  // `eras_key` is a string like "|roman|byzantine|", so `in` does a substring match.
-  const eraFilter = useMemo<FilterSpecification>(
-    () =>
-      [
-        "in",
-        `|${era.id}|`,
-        ["get", "eras_key"],
-      ] as ExpressionSpecification as FilterSpecification,
-    [era.id],
+  // The data files are read once. Everything that depends on the year is worked out here, so eras can
+  // overlap: a site shows if any of its eras is in force, wearing the icon of the era that holds it.
+  const [sites, setSites] = useState<FeatureCollection>(EMPTY);
+  const [areas, setAreas] = useState<FeatureCollection>(EMPTY);
+  const [places, setPlaces] = useState<FeatureCollection>(EMPTY);
+  useEffect(() => {
+    const get = (name: string, set: (fc: FeatureCollection) => void) =>
+      fetch(`${origin}/data/${name}.geojson`)
+        .then((r) => (r.ok ? r.json() : EMPTY))
+        .then(set)
+        .catch(() => {});
+    get("sites-points", setSites);
+    get("site-areas", setAreas);
+    get("places", setPlaces);
+  }, [origin]);
+
+  const withEra = useCallback(
+    (fc: FeatureCollection): FeatureCollection => ({
+      type: "FeatureCollection",
+      features: fc.features.flatMap((f): Feature[] => {
+        const era = controllingEra(String(f.properties?.eras_key ?? ""), year);
+        return era ? [{ ...f, properties: { ...f.properties, icon: `icon-${era.id}`, ecolor: era.color } }] : [];
+      }),
+    }),
+    [year],
   );
-  const realmFilter = useMemo<FilterSpecification>(() => ["==", ["get", "era"], era.id] as FilterSpecification, [era.id]);
-  // Place names exist per era (`n_<era>`); towns and ports outrank holy sites and ruins (`rank`).
-  const nameField = `n_${era.id}`;
-  const majorNameFilter = useMemo<FilterSpecification>(() => ["all", ["has", nameField], ["<=", ["get", "rank"], 2]] as FilterSpecification, [nameField]);
-  const minorNameFilter = useMemo<FilterSpecification>(() => ["all", ["has", nameField], [">", ["get", "rank"], 2]] as FilterSpecification, [nameField]);
-  const schematicRealm = useMemo<FilterSpecification>(() => ["all", ["==", ["get", "era"], era.id], ["==", ["get", "certainty"], "schematic"]] as FilterSpecification, [era.id]);
-  const firmerRealm = useMemo<FilterSpecification>(() => ["all", ["==", ["get", "era"], era.id], ["!=", ["get", "certainty"], "schematic"]] as FilterSpecification, [era.id]);
-  const ringFilter = useMemo<FilterSpecification>(
-    () =>
-      [
-        "all",
-        eraFilter,
-        ["==", ["get", "id"], selectedId ?? ""],
-      ] as FilterSpecification,
-    [eraFilter, selectedId],
+  const shownSites = useMemo(() => withEra(sites), [withEra, sites]);
+  const shownAreas = useMemo(() => withEra(areas), [withEra, areas]);
+  const shownPlaces = useMemo<FeatureCollection>(
+    () => ({
+      type: "FeatureCollection",
+      features: places.features.flatMap((f): Feature[] => {
+        const label = nameAt((f.properties?.names ?? []) as NameSpan[], year);
+        return label ? [{ ...f, properties: { ...f.properties, label } }] : [];
+      }),
+    }),
+    [places, year],
   );
+
+  const inYear = useMemo<FilterSpecification>(() => ["all", ["<=", ["get", "t0"], year], [">=", ["get", "t1"], year]] as FilterSpecification, [year]);
+  // Towns and ports outrank holy sites and ruins (`rank`) when labels collide.
+  const majorNameFilter = useMemo<FilterSpecification>(() => ["<=", ["get", "rank"], 2] as FilterSpecification, []);
+  const minorNameFilter = useMemo<FilterSpecification>(() => [">", ["get", "rank"], 2] as FilterSpecification, []);
+  const schematicRealm = useMemo<FilterSpecification>(() => ["all", inYear, ["==", ["get", "certainty"], "schematic"]] as FilterSpecification, [inYear]);
+  const firmerRealm = useMemo<FilterSpecification>(() => ["all", inYear, ["!=", ["get", "certainty"], "schematic"]] as FilterSpecification, [inYear]);
+  const ringFilter = useMemo<FilterSpecification>(() => ["==", ["get", "id"], selectedId ?? ""] as FilterSpecification, [selectedId]);
 
   const symbolLayout = useMemo<SymbolLayerSpecification["layout"]>(
     () => ({
-      "icon-image": `icon-${era.id}`,
+      "icon-image": ["get", "icon"],
       "icon-allow-overlap": false,
       "icon-padding": 1,
       "symbol-sort-key": ["get", "rank"],
     }),
-    [era.id],
+    [],
   );
 
   const onLoad = useCallback(async () => {
@@ -138,7 +168,7 @@ export default function AntiquitiesMap({ era, selectedId, onSelect }: Props) {
       {/* Approximate realm borders of the era (public/data/realms.geojson). Added first so they sit
           under site outlines and, as a label layer, lose placement conflicts to site icons. */}
       <Source id="realms" type="geojson" data={`${origin}/data/realms.geojson`}>
-        <Layer id="realms-fill" type="fill" filter={realmFilter} paint={{ "fill-color": REALM_TONE, "fill-opacity": 0.14 }} />
+        <Layer id="realms-fill" type="fill" filter={inYear} paint={{ "fill-color": REALM_TONE, "fill-opacity": 0.14 }} />
         {/* Same convention as the source: dashed = approximate, dotted = schematic (area known, edges not). */}
         <Layer
           id="realms-line"
@@ -157,7 +187,7 @@ export default function AntiquitiesMap({ era, selectedId, onSelect }: Props) {
         <Layer
           id="realms-label"
           type="symbol"
-          filter={realmFilter}
+          filter={inYear}
           layout={{
             "text-field": ["upcase", ["get", "name"]],
             "text-font": ["Cinzel Medium", "Frank Ruhl Libre Regular", "Noto Sans Medium"],
@@ -170,13 +200,13 @@ export default function AntiquitiesMap({ era, selectedId, onSelect }: Props) {
       </Source>
 
       {/* The name each place bore in this era (public/data/places.geojson). Unattested periods get no label. */}
-      <Source id="places" type="geojson" data={`${origin}/data/places.geojson`}>
+      <Source id="places" type="geojson" data={shownPlaces}>
         <Layer
           id="place-names-major"
           type="symbol"
           filter={majorNameFilter}
           layout={{
-            "text-field": ["get", nameField],
+            "text-field": ["get", "label"],
             "text-font": NAME_STACKS.major,
             "text-size": ["interpolate", ["linear"], ["zoom"], 5.5, 12, 9, 17],
             "text-variable-anchor": ["center", "top", "bottom", "left", "right"],
@@ -192,7 +222,7 @@ export default function AntiquitiesMap({ era, selectedId, onSelect }: Props) {
           filter={minorNameFilter}
           minzoom={6.5}
           layout={{
-            "text-field": ["get", nameField],
+            "text-field": ["get", "label"],
             "text-font": NAME_STACKS.minor,
             "text-size": ["interpolate", ["linear"], ["zoom"], 6.5, 11, 9, 14],
             "text-variable-anchor": ["center", "top", "bottom", "left", "right"],
@@ -204,23 +234,17 @@ export default function AntiquitiesMap({ era, selectedId, onSelect }: Props) {
         />
       </Source>
 
-      <Source
-        id="areas"
-        type="geojson"
-        data={`${origin}/data/site-areas.geojson`}
-      >
+      <Source id="areas" type="geojson" data={shownAreas}>
         <Layer
           id="areas-fill"
           type="fill"
           minzoom={9.5}
-          filter={eraFilter}
-          paint={{ "fill-color": era.color, "fill-opacity": 0.3 }}
+          paint={{ "fill-color": ["get", "ecolor"], "fill-opacity": 0.3 }}
         />
         <Layer
           id="areas-line"
           type="line"
           minzoom={9.5}
-          filter={eraFilter}
           paint={{
             "line-color": "#3a2c1d",
             "line-width": 1.5,
@@ -230,18 +254,14 @@ export default function AntiquitiesMap({ era, selectedId, onSelect }: Props) {
       </Source>
 
       {iconsReady && (
-        <Source
-          id="sites"
-          type="geojson"
-          data={`${origin}/data/sites-points.geojson`}
-        >
+        <Source id="sites" type="geojson" data={shownSites}>
           <Layer
             id="sites-ring"
             type="circle"
             filter={ringFilter}
             paint={{
               "circle-radius": 27,
-              "circle-color": era.color,
+              "circle-color": ["get", "ecolor"],
               "circle-opacity": 0.18,
               "circle-stroke-color": "#3a2c1d",
               "circle-stroke-width": 2,
@@ -252,14 +272,14 @@ export default function AntiquitiesMap({ era, selectedId, onSelect }: Props) {
           <Layer
             id="sites-symbol"
             type="symbol"
-            filter={["all", eraFilter, ["!=", ["get", "has_polygon"], true]] as FilterSpecification}
+            filter={["!=", ["get", "has_polygon"], true] as FilterSpecification}
             layout={symbolLayout}
           />
           {/* Large sites fade their icon as their outline appears on zoom. */}
           <Layer
             id="sites-symbol-area"
             type="symbol"
-            filter={["all", eraFilter, ["==", ["get", "has_polygon"], true]] as FilterSpecification}
+            filter={["==", ["get", "has_polygon"], true] as FilterSpecification}
             layout={symbolLayout}
             paint={{ "icon-opacity": ["interpolate", ["linear"], ["zoom"], 11.5, 1, 13, 0.3] }}
           />

@@ -34,7 +34,7 @@ export function Footer({ meta }: { meta: DataMeta | null }) {
           Showing {meta.sites} sample sites. Run <code>npm run data</code> for the full survey.{" "}
         </span>
       )}
-      Realm borders (dashed or dotted) are approximate, and place names are those in use in the era. Borders and names from <a href="https://levantthroughtime.com">Southern Levant Through Time</a> (CC BY 4.0). Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL), tiles by <a href="https://openfreemap.org">OpenFreeMap</a>. Periods from{" "}
+      Realm borders (dashed or dotted) are approximate, and place names are those in use in the year shown. Borders and names from <a href="https://levantthroughtime.com">Southern Levant Through Time</a> (CC BY 4.0). Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors (ODbL), tiles by <a href="https://openfreemap.org">OpenFreeMap</a>. Periods from{" "}
       <a href="https://pleiades.stoa.org">Pleiades</a> (CC BY). Names, images and text from <a href="https://www.wikidata.org">Wikidata</a> (CC0) and Wikipedia (CC BY-SA).
     </footer>
   );

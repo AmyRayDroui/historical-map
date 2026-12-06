@@ -30,7 +30,7 @@ out geom tags;
 
 - The region is a generous hand-drawn polygon (`data/region.geojson`), also used as the Overpass bounding box.
 - Clip all sites with `@turf/boolean-point-in-polygon` at **build time**, not at runtime.
-- The Golan Heights are optional, behind a config flag.
+- The Golan Heights are included, with a `--no-golan` flag to leave them out.
 
 ## 3. Era taxonomy (slider stops)
 

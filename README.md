@@ -14,7 +14,7 @@ npm run build         # static export to out/
 
 | Path | Purpose |
 | --- | --- |
-| `lib/eras.ts` | The 13-era taxonomy, colours, tag lookup table, date-range → era mapping |
+| `lib/eras.ts` | The 14-era taxonomy, colours, tag lookup table, date-range → era mapping |
 | `scripts/build-data.ts` | Data pipeline (PLAN §5 step 2) |
 | `scripts/lib/*` | Overpass, Wikidata, Pleiades, study-region clip, Levant Through Time loader, output writer |
 | `scripts/make-sample-data.ts` | Offline seed of ~30 well-known sites |
@@ -24,16 +24,20 @@ npm run build         # static export to out/
 | `scripts/build-levant.ts` | `npm run levant`: reads Southern Levant Through Time and writes `public/data/places.geojson` (era-specific place names) and `public/data/realms.geojson` (territories per era) |
 | `scripts/make-glyphs.ts` | `npm run glyphs`: builds the serif label glyph stacks in `public/fonts` (see below) |
 | `components/` | Map, era slider, legend, site card, cartouche/compass/credits |
-| `public/icons/*.svg` | The 13 era icons. Drawn on a roundel in `components/era-icons.ts` |
+| `public/icons/*.svg` | The 14 era icons. Drawn on a roundel in `components/era-icons.ts` |
 
 ## Config flags (PLAN §2)
 
-The study region is the Levant south of Sidon and west of 36.6°E, plus the Sinai east of 33.4°E. The Golan Heights are off by default:
+The study region is the Levant south of Sidon and west of 36.6°E, plus the Sinai east of 33.4°E. The Golan Heights are included. Leave them out with:
 
 ```bash
-INCLUDE_GOLAN=1 npm run data      # or --golan
+npm run data -- --no-golan        # or INCLUDE_GOLAN=0
 npm run levant -- --refresh       # re-download the Levant Through Time data (cached in .cache/levant/)
 ```
+
+## The year slider
+
+The bar is a year, not an era. Every era in force shows at once (Hasmonean beside Nabataean, Philistine beside Phoenician and Iron Age), and a site appears when any of its eras is in force. A site wears the icon of the era that holds it: a local people or kingdom (`local` in `lib/eras.ts`) while it lasts, otherwise the era begun most recently. Era icons on the bar are shortcuts, spaced evenly, and the bar stretches or squeezes years between them (`anchor` in `lib/eras.ts`).
 
 ## Data model
 
@@ -43,11 +47,11 @@ Era sources, merged per site: OSM `historic:civilization` / `historic:period` / 
 
 ## Realm borders
 
-`public/data/realms.geojson` comes from the territories of [Southern Levant Through Time](https://levantthroughtime.com) (CC BY 4.0). Each era is read at one reference year (`ERA_YEAR` in `scripts/build-levant.ts`), so an era shows one coherent moment. Umbrella empires are skipped in favour of their provinces. Dotted outlines mark schematic territories, dashed ones approximate territories. Realms may overlap.
+`public/data/realms.geojson` comes from the territories of [Southern Levant Through Time](https://levantthroughtime.com) (CC BY 4.0). Each territory carries the years it held (`t0`, `t1`), and the map shows those in force at the slider year. Umbrella empires are skipped in favour of their provinces. Dotted outlines mark schematic territories, dashed ones approximate territories. Realms may overlap.
 
 ## Place names
 
-`public/data/places.geojson` carries a name per era (`n_<era>`) taken from the dataset's dated names: primary names first, then the most recently adopted. Only attested names are drawn, so a place with no name in an era stays unlabelled. Undated names count as current from the earliest dated modern name, else 1800. Re-run `npm run levant` to rebuild both files. The basemap itself shows terrain and water only, with no roads, modern borders or modern place names.
+`public/data/places.geojson` carries each place's dated names (`names`), and the map picks the one in use at the slider year: primary names first, then the most recently adopted. Only attested names are drawn, so a place with no name in an era stays unlabelled. Undated names count as current from the earliest dated modern name, else 1800. Re-run `npm run levant` to rebuild both files. The basemap itself shows terrain and water only, with no roads, modern borders or modern place names.
 
 ## Map label fonts
 

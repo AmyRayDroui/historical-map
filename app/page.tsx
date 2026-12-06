@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import { BASE } from "@/lib/base";
-import { ERAS } from "@/lib/eras";
+import { activeEras, controllingEra, ERA_BY_ID } from "@/lib/eras";
 import type { DataMeta, SiteProps } from "@/lib/types";
 import { Cartouche, CompassRose, Footer } from "@/components/Chrome";
 import EraSlider from "@/components/EraSlider";
@@ -16,13 +16,14 @@ const AntiquitiesMap = dynamic(() => import("@/components/AntiquitiesMap"), {
   loading: () => <p className="map-loading">Loading the map</p>,
 });
 
-const START_ERA = ERAS.findIndex((e) => e.id === "roman");
+const START_YEAR = ERA_BY_ID.roman.anchor;
 
 export default function Page() {
-  const [eraIndex, setEraIndex] = useState(START_ERA);
+  const [year, setYear] = useState(START_YEAR);
   const [site, setSite] = useState<SiteProps | null>(null);
   const [meta, setMeta] = useState<DataMeta | null>(null);
-  const era = ERAS[eraIndex];
+  const active = activeEras(year);
+  const lead = active.reduce((a, b) => (b.start > a.start ? b : a), active[0] ?? ERA_BY_ID.roman);
 
   useEffect(() => {
     fetch(`${BASE}/data/meta.json`)
@@ -31,27 +32,24 @@ export default function Page() {
       .catch(() => {});
   }, []);
 
-  const changeEra = useCallback(
-    (i: number) => {
-      setEraIndex(i);
-      // Keep the open card only if that site also belongs to the new era.
-      setSite((s) => (s && s.eras_key.includes(`|${ERAS[i].id}|`) ? s : null));
-    },
-    [],
-  );
+  const changeYear = useCallback((y: number) => {
+    setYear(y);
+    // Keep the open card only while its site still shows.
+    setSite((s) => (s && controllingEra(s.eras_key, y) ? s : null));
+  }, []);
 
   return (
-    <main className="stage" style={{ "--era": era.color } as React.CSSProperties}>
-      <AntiquitiesMap era={era} selectedId={site?.id ?? null} onSelect={setSite} />
+    <main className="stage" style={{ "--era": lead.color } as React.CSSProperties}>
+      <AntiquitiesMap year={year} selectedId={site?.id ?? null} onSelect={setSite} />
 
       <div className="paper" aria-hidden="true" />
-      <Cartouche color={era.color} />
+      <Cartouche color={lead.color} />
       <CompassRose />
-      <Legend index={eraIndex} counts={meta?.perEra} onChange={changeEra} />
+      <Legend year={year} counts={meta?.perEra} onChange={changeYear} />
       {site && <SiteCard key={site.id} site={site} onClose={() => setSite(null)} />}
 
       <div className="bottom">
-        <EraSlider index={eraIndex} onChange={changeEra} />
+        <EraSlider year={year} onChange={changeYear} />
         <Footer meta={meta} />
       </div>
     </main>
