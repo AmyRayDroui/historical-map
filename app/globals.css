@@ -11,6 +11,7 @@
   --bronze: #96723e;
   --bronze-lo: #5e4524;
   --era: #9e2f35; /* set per active era from React */
+  --bottom-h: 260px; /* room kept clear for the timeline and credits */
   --font-display: "Cinzel", Georgia, serif;
   --font-body: "EB Garamond", "Frank Ruhl Libre", Georgia, serif;
 }
@@ -142,7 +143,7 @@ a {
   top: 104px;
   left: 16px;
   width: 262px;
-  max-height: calc(100% - 104px - 200px);
+  max-height: calc(100% - 104px - var(--bottom-h));
   overflow-y: auto;
   padding: 8px 10px;
 }
@@ -236,7 +237,7 @@ a {
 }
 
 .slider {
-  --thumb: 30px;
+  --lane-h: 24px;
   position: relative;
   width: min(980px, 100%);
   padding: 12px 26px 10px;
@@ -276,26 +277,59 @@ a {
   gap: 5px;
 }
 
-.ticks,
-.tick-names {
+/* ---------- timeline: one coloured bar per period, stacked in lanes ---------- */
+
+.timeline {
+  --bar-gap: 3px;
+  position: relative;
+}
+
+.tl-lanes {
+  position: relative;
+  height: calc(var(--lanes) * var(--lane-h));
+}
+
+.tl-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dotted rgba(90, 71, 51, 0.5);
+}
+
+.tl-bar {
+  position: absolute;
+  box-sizing: border-box;
+  height: calc(var(--lane-h) - var(--bar-gap));
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 5px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--bar) 70%, black);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--bar) 24%, var(--paper-hi));
+  color: color-mix(in srgb, var(--bar) 55%, var(--ink));
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
-.tick {
-  width: var(--thumb);
-  height: var(--thumb);
-  padding: 3px;
-  border: 0;
-  background: none;
-  color: var(--ink-soft);
-  cursor: pointer;
+/* in force at the playhead: filled with the civilization's colour */
+.tl-bar[data-active="true"] {
+  background: var(--bar);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(43, 33, 24, 0.45);
 }
 
-.tick-icon {
-  display: block;
-  width: 100%;
-  height: 100%;
+.tl-bar-icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
   background: currentColor;
   mask-size: contain;
   mask-repeat: no-repeat;
@@ -303,116 +337,111 @@ a {
   -webkit-mask-size: contain;
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-position: center;
-  transition: transform 0.15s;
 }
 
-.tick[aria-pressed="true"] .tick-icon {
-  transform: scale(1.2);
+.tl-bar-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.tick-names {
-  display: none;
-  margin-top: 3px;
-}
-
-.tick-name {
-  position: relative;
-  width: var(--thumb);
-  height: 1.1em;
-  font-size: 0.78rem;
-  line-height: 1.1;
-  color: var(--ink-soft);
-}
-
-.tick-name > span {
+.tl-head {
   position: absolute;
-  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 0;
+  border-left: 2px solid var(--era);
+  box-shadow: 0 0 0 1px var(--paper-hi);
+  pointer-events: none;
+}
+
+.tl-head::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--paper-hi);
+  border-radius: 50%;
+  background: var(--era);
+  box-shadow: 0 0 0 1px var(--bronze-lo), 0 2px 4px rgba(20, 10, 0, 0.45);
+}
+
+.tl-axis {
+  position: relative;
+  height: 1.2em;
+  margin-top: 3px;
+  border-top: 1px solid var(--ink-soft);
+}
+
+.tl-axis-label {
+  position: absolute;
+  top: 2px;
   transform: translateX(-50%);
+  font-size: 0.74rem;
+  line-height: 1;
+  color: var(--ink-soft);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
-.tick-name[data-active="true"] {
-  color: var(--ink);
-  font-weight: 600;
+.tl-axis-label[data-edge="start"] {
+  transform: none;
 }
 
-/* the engraved bronze bar */
+.tl-axis-label[data-edge="end"] {
+  transform: translateX(-100%);
+}
+
+/* the real control: invisible, over every lane */
 .bar {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: block;
   width: 100%;
-  height: var(--thumb);
+  height: 100%;
   margin: 0;
   background: transparent;
   appearance: none;
   -webkit-appearance: none;
-  cursor: pointer;
+  cursor: ew-resize;
 }
 
 .bar::-webkit-slider-runnable-track {
-  height: 10px;
-  border-radius: 6px;
-  background: linear-gradient(var(--bronze-hi), var(--bronze) 55%, var(--bronze-lo));
-  box-shadow:
-    inset 0 1px 1px rgba(255, 238, 196, 0.55),
-    inset 0 -2px 3px rgba(40, 25, 10, 0.55),
-    0 1px 0 rgba(255, 244, 218, 0.7);
+  height: 100%;
+  background: transparent;
 }
 
 .bar::-moz-range-track {
-  height: 10px;
-  border-radius: 6px;
-  background: linear-gradient(var(--bronze-hi), var(--bronze) 55%, var(--bronze-lo));
-  box-shadow:
-    inset 0 1px 1px rgba(255, 238, 196, 0.55),
-    inset 0 -2px 3px rgba(40, 25, 10, 0.55),
-    0 1px 0 rgba(255, 244, 218, 0.7);
+  height: 100%;
+  background: transparent;
 }
 
 .bar::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: var(--thumb);
-  height: var(--thumb);
-  margin-top: -10px;
+  width: 2px;
+  height: 100%;
   border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--era) 62%, white), var(--era) 58%, color-mix(in srgb, var(--era) 65%, black));
-  box-shadow:
-    0 0 0 2px var(--bronze-lo),
-    0 0 0 4px var(--paper-hi),
-    inset 0 0 0 4px rgba(255, 255, 255, 0.22),
-    0 3px 6px rgba(20, 10, 0, 0.5);
+  background: transparent;
 }
 
 .bar::-moz-range-thumb {
-  width: var(--thumb);
-  height: var(--thumb);
-  box-sizing: border-box;
+  width: 2px;
+  height: 100%;
   border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--era) 62%, white), var(--era) 58%, color-mix(in srgb, var(--era) 65%, black));
-  box-shadow:
-    0 0 0 2px var(--bronze-lo),
-    0 0 0 4px var(--paper-hi),
-    inset 0 0 0 4px rgba(255, 255, 255, 0.22),
-    0 3px 6px rgba(20, 10, 0, 0.5);
+  border-radius: 0;
+  background: transparent;
 }
 
 .bar:focus-visible {
-  outline: none;
-}
-
-.bar:focus-visible::-webkit-slider-thumb {
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
-}
-
-.bar:focus-visible::-moz-range-thumb {
-  outline: 3px solid var(--ink);
-  outline-offset: 4px;
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .legend-item:focus-visible,
-.tick:focus-visible,
 .card-close:focus-visible,
 .legend-toggle:focus-visible {
   outline: 2px solid var(--ink);
@@ -446,7 +475,7 @@ a {
   top: 92px;
   right: 16px;
   width: 360px;
-  max-height: calc(100% - 92px - 200px);
+  max-height: calc(100% - 92px - var(--bottom-h));
   overflow-y: auto;
   padding: 18px 20px 16px;
 }
@@ -567,7 +596,7 @@ a {
     top: 64px;
     left: 10px;
     width: min(86vw, 300px);
-    max-height: calc(100% - 64px - 230px);
+    max-height: calc(100% - 64px - var(--bottom-h));
     padding: 6px 8px;
   }
 
@@ -595,16 +624,32 @@ a {
   .card {
     top: auto;
     right: 10px;
-    bottom: 176px;
+    bottom: var(--bottom-h);
     left: 10px;
     width: auto;
     max-height: 42%;
     padding: 14px 16px 12px;
   }
 
+  :root {
+    --bottom-h: 240px;
+  }
+
   .slider {
-    --thumb: 24px;
+    --lane-h: 20px;
     padding: 10px 16px 8px;
+  }
+
+  .tl-bar {
+    font-size: 0.68rem;
+  }
+
+  .tl-axis-label {
+    font-size: 0.64rem;
+  }
+
+  .tl-axis-label[data-minor="true"] {
+    display: none;
   }
 
   .bottom {
@@ -619,12 +664,6 @@ a {
 @media (min-width: 768px) {
   .legend-list {
     display: block;
-  }
-}
-
-@media (min-width: 960px) {
-  .tick-names {
-    display: flex;
   }
 }
 

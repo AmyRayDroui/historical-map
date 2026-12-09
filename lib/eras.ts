@@ -80,21 +80,61 @@ export function erasKey(ids: EraId[]): string {
   return ids.length ? `|${ids.join("|")}|` : "";
 }
 
-/** Slider position (0 to 1) of a year: piecewise linear through each era's anchor, so every era gets equal room. */
+/**
+ * Time axis of the timeline: piecewise linear through these [year, position 0 to 1] knots.
+ * The long Bronze Age is squeezed so the short later periods stay wide enough to read.
+ */
+export const AXIS_KNOTS: ReadonlyArray<readonly [number, number]> = [
+  [-3300, 0],
+  [-1200, 0.14],
+  [-332, 0.4],
+  [324, 0.62],
+  [1099, 0.77],
+  [1917, 1],
+];
+
+export const AXIS_START = AXIS_KNOTS[0][0];
+export const AXIS_END = AXIS_KNOTS[AXIS_KNOTS.length - 1][0];
+
+/** Timeline position (0 to 1) of a year. */
 export function yearToPos(y: number): number {
-  const n = ERAS.length - 1;
-  if (y <= ERAS[0].anchor) return 0;
-  for (let i = 1; i <= n; i++) {
-    if (y <= ERAS[i].anchor) return (i - 1 + (y - ERAS[i - 1].anchor) / (ERAS[i].anchor - ERAS[i - 1].anchor)) / n;
+  if (y <= AXIS_START) return 0;
+  for (let i = 1; i < AXIS_KNOTS.length; i++) {
+    const [y1, p1] = AXIS_KNOTS[i];
+    if (y <= y1) {
+      const [y0, p0] = AXIS_KNOTS[i - 1];
+      return p0 + ((y - y0) / (y1 - y0)) * (p1 - p0);
+    }
   }
   return 1;
 }
 
 export function posToYear(p: number): number {
-  const n = ERAS.length - 1;
-  const x = Math.min(Math.max(p, 0), 1) * n;
-  const i = Math.min(Math.floor(x), n - 1);
-  return Math.round(ERAS[i].anchor + (x - i) * (ERAS[i + 1].anchor - ERAS[i].anchor));
+  const x = Math.min(Math.max(p, 0), 1);
+  for (let i = 1; i < AXIS_KNOTS.length; i++) {
+    const [y1, p1] = AXIS_KNOTS[i];
+    if (x <= p1) {
+      const [y0, p0] = AXIS_KNOTS[i - 1];
+      return Math.round(y0 + ((x - p0) / (p1 - p0)) * (y1 - y0));
+    }
+  }
+  return AXIS_END;
+}
+
+/**
+ * Stack eras into lanes for the timeline: each era takes the first lane where it clears the
+ * previous bar by `gap` years, so periods that overlap in time sit on different levels.
+ */
+export function laneEras(gap = 25): { era: Era; lane: number }[] {
+  const laneEnds: number[] = [];
+  return [...ERAS]
+    .sort((a, b) => a.start - b.start || b.end - a.end)
+    .map((era) => {
+      let lane = laneEnds.findIndex((end) => era.start >= end + gap);
+      if (lane < 0) lane = laneEnds.length;
+      laneEnds[lane] = era.end;
+      return { era, lane };
+    });
 }
 
 /** Eras in force in a year. They overlap: Hasmonean and Nabataean, Philistine and Israelite. */

@@ -35,9 +35,11 @@ npm run data -- --no-golan        # or INCLUDE_GOLAN=0
 npm run levant -- --refresh       # re-download the Levant Through Time data (cached in .cache/levant/)
 ```
 
-## The year slider
+## The year timeline
 
-The bar is a year, not an era. Every era in force shows at once (Hasmonean beside Nabataean, Philistine beside Phoenician and Iron Age), and a site appears when any of its eras is in force. A site wears the icon of the era that holds it: a local people or kingdom (`local` in `lib/eras.ts`) while it lasts, otherwise the era begun most recently. Era icons on the bar are shortcuts, spaced evenly, and the bar stretches or squeezes years between them (`anchor` in `lib/eras.ts`).
+The timeline picks a year, not an era. Every era in force shows at once (Hasmonean beside Nabataean, Philistine beside Phoenician and Iron Age), and a site appears when any of its eras is in force. A site wears the icon of the era that holds it: a local people or kingdom (`local` in `lib/eras.ts`) while it lasts, otherwise the era begun most recently.
+
+Each era is a bar in the era's colour, spanning its real `start` to `end`. Eras that overlap in time sit on separate levels (`laneEras` in `lib/eras.ts`), and the ones in force at the chosen year are filled in while the rest stay pale. Click or drag anywhere on the timeline to set the year. The time axis is piecewise linear (`AXIS_KNOTS` in `lib/eras.ts`), with the long Bronze Age squeezed so the shorter later periods stay readable. An era's `anchor` is where the legend jumps to when you click it.
 
 ## Data model
 
