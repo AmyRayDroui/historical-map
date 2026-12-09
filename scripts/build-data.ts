@@ -17,7 +17,6 @@ import type { Site } from "./lib/types";
 
 interface Override {
   name_en?: string;
-  name_he?: string;
   description?: string;
   eras?: EraId[];
   add_eras?: EraId[];
@@ -94,15 +93,14 @@ async function main() {
     const finalEras = ov.eras ?? sortEras(eras);
 
     const name_en = ov.name_en ?? r.tags["name:en"] ?? info?.en ?? r.tags.name ?? "";
-    if (!name_en && !r.tags["name:he"] && !info?.he) continue; // unnamed: skip
+    if (!name_en) continue; // unnamed: skip
     if (finalEras.length === 0) {
       undated.push(`${r.id} ${name_en}`);
       continue;
     }
     sites.push({
       id: r.id,
-      name_en: name_en || (r.tags["name:he"] ?? info?.he ?? ""),
-      name_he: ov.name_he ?? r.tags["name:he"] ?? info?.he ?? "",
+      name_en,
       name_ar: r.tags["name:ar"] ?? info?.ar ?? "",
       eras: finalEras,
       start: ov.start ?? start,

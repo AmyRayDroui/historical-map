@@ -46,7 +46,7 @@ export default function Page() {
       <Cartouche color={lead.color} />
       <CompassRose />
       <Legend year={year} counts={meta?.perEra} onChange={changeYear} />
-      {site && <SiteCard key={site.id} site={site} onClose={() => setSite(null)} />}
+      {site && <SiteCard key={site.id} site={site} year={year} onClose={() => setSite(null)} />}
 
       <div className="bottom">
         <EraSlider year={year} onChange={changeYear} />

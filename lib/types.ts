@@ -2,8 +2,9 @@
 export interface SiteProps {
   id: string;
   name_en: string;
-  name_he?: string;
   name_ar?: string;
+  /** JSON of [from, to, name][]: the names the place bore. `[]` means the ancient name is unknown. */
+  names?: string;
   /** `|roman|byzantine|` */
   eras_key: string;
   primary: string;

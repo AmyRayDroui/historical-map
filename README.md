@@ -17,7 +17,7 @@ npm run build         # static export to out/
 | `lib/eras.ts` | The 14-era taxonomy, colours, tag lookup table, date-range → era mapping |
 | `scripts/build-data.ts` | Data pipeline (PLAN §5 step 2) |
 | `scripts/lib/*` | Overpass, Wikidata, Pleiades, study-region clip, Levant Through Time loader, output writer |
-| `scripts/make-sample-data.ts` | Offline seed of ~30 well-known sites |
+| `scripts/make-sample-data.ts` | Offline seed of 171 sites, each with the names it bore through time |
 | `data/region.geojson` | Study-region clip polygon (Israel, West Bank, Gaza, western Jordan, southern Lebanon, east Sinai). Hand-drawn and generous |
 | `data/overrides.json` | Manual per-site fixes (see `data/README.md`) |
 | `lib/mapStyle.ts` | Parchment MapLibre style over OpenFreeMap tiles, serif labels |
@@ -43,7 +43,7 @@ Each era is a bar in the era's colour, spanning its real `start` to `end`. Eras 
 
 ## Data model
 
-`public/data/sites-points.geojson` has one point per site (a centroid for polygon sites). `site-areas.geojson` holds polygons for the sites that have one. Both carry the same properties. Eras are stored as a string like `|roman|byzantine|` (`eras_key`) because GeoJSON sources flatten array properties, and the map filter is `["in", "|roman|", ["get", "eras_key"]]`.
+`public/data/sites-points.geojson` has one point per site (a centroid for polygon sites). `site-areas.geojson` holds polygons for the sites that have one. Both carry the same properties. A seed site's `names` is JSON of `[from, to, name]` spans: the site card's title is the name in use in the slider year, with today's Tel or place name (`name_en`) under it. An empty list means the ancient name is unknown. Eras are stored as a string like `|roman|byzantine|` (`eras_key`) because GeoJSON sources flatten array properties, and the map filter is `["in", "|roman|", ["get", "eras_key"]]`.
 
 Era sources, merged per site: OSM `historic:civilization` / `historic:period` / `start_date`, the Pleiades attested date range (joined through Wikidata P1584), the Wikidata inception year as a last resort, then `data/overrides.json`. Sites with no era are listed in `.cache/undated.txt`.
 

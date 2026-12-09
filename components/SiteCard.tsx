@@ -6,7 +6,25 @@ import type { SiteProps } from "@/lib/types";
 
 interface Props {
   site: SiteProps;
+  year: number;
   onClose: () => void;
+}
+
+type NameSpan = [from: number, to: number, name: string];
+
+/**
+ * The name a site bore in a year: the most recently adopted of those in use. Span dates are approximate, so a
+ * span ending or starting within 50 years still counts. `null` when no name is known for the year, `undefined`
+ * when the site carries no name history at all.
+ */
+function nameAt(json: string | undefined, year: number): string | null | undefined {
+  if (json === undefined) return undefined;
+  const spans = JSON.parse(json) as NameSpan[];
+  const live = spans.filter(([s, e]) => s <= year && year <= e);
+  if (live.length) return live.reduce((a, b) => (b[0] > a[0] ? b : a))[2];
+  const gap = ([s, e]: NameSpan) => Math.max(s - year, year - e);
+  const near = spans.filter((n) => gap(n) <= 50).sort((a, b) => gap(a) - gap(b))[0];
+  return near ? near[2] : null;
 }
 
 function wikiTitle(url?: string) {
@@ -14,7 +32,7 @@ function wikiTitle(url?: string) {
   return m ? m[1] : null;
 }
 
-export default function SiteCard({ site, onClose }: Props) {
+export default function SiteCard({ site, year, onClose }: Props) {
   const [extract, setExtract] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -36,6 +54,9 @@ export default function SiteCard({ site, onClose }: Props) {
     return () => ctl.abort();
   }, [site.wikipedia]);
 
+  const then = nameAt(site.names, year);
+  const heading = then ?? site.name_en;
+  const unknown = then === null ? (site.names === "[]" ? "Ancient name unknown" : `Name in ${formatYear(year)} unknown`) : null;
   const eras = site.eras_key.split("|").filter(Boolean).map((id) => ERA_BY_ID[id as EraId]).filter(Boolean);
   const dates = site.start !== undefined && site.end !== undefined ? `c. ${formatYear(site.start)} to ${formatYear(site.end)}` : null;
   const links = [
@@ -46,7 +67,7 @@ export default function SiteCard({ site, onClose }: Props) {
   ].filter(Boolean) as { href: string; label: string }[];
 
   return (
-    <article className="plate card" aria-label={site.name_en}>
+    <article className="plate card" aria-label={heading}>
       <button type="button" className="card-close" onClick={onClose} aria-label="Close">
         <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
           <path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -58,12 +79,13 @@ export default function SiteCard({ site, onClose }: Props) {
         <img className="card-image" src={site.image} alt="" loading="lazy" onError={() => setImageFailed(true)} />
       )}
 
-      <h2 className="card-title">{site.name_en}</h2>
-      {site.name_he && (
-        <p className="card-he" lang="he" dir="rtl">
-          {site.name_he}
+      <h2 className="card-title">{heading}</h2>
+      {then && then !== site.name_en && (
+        <p className="card-today">
+          <span className="card-today-label">Today</span> {site.name_en}
         </p>
       )}
+      {unknown && <p className="card-today">{unknown}</p>}
 
       <ul className="chips">
         {eras.map((e) => (
