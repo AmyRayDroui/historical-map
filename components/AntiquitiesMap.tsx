@@ -52,6 +52,37 @@ function nameAt(names: NameSpan[], year: number): string | null {
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
+/**
+ * How far from the screen's centre to put a site so it lands in the middle of the map left visible between the
+ * panels (title, search, legend, timeline and the site card), not under one of them. [0, 0] when too little shows.
+ */
+function visibleCentreOffset(): [number, number] {
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const box = (selector: string) => {
+    const el = document.querySelector(selector);
+    const b = el?.getBoundingClientRect();
+    return b && b.width && b.height ? b : null;
+  };
+  let [top, bottom, left, right] = [0, H, 0, W];
+  for (const s of [".cartouche", ".search"]) top = Math.max(top, box(s)?.bottom ?? 0);
+  const legend = box(".legend");
+  // An open legend is a column on the left; a folded one is a bar under the title.
+  if (legend) {
+    if (legend.height > 120) left = Math.max(left, legend.right);
+    else top = Math.max(top, legend.bottom);
+  }
+  bottom = Math.min(bottom, box(".slider")?.top ?? H);
+  const card = box(".card");
+  // A wide card is a bottom sheet; a narrow one is a panel on the right.
+  if (card) {
+    if (card.width > W * 0.6) bottom = Math.min(bottom, card.top);
+    else right = Math.min(right, card.left);
+  }
+  if (right - left < 60 || bottom - top < 60) return [0, 0];
+  return [(left + right) / 2 - W / 2, (top + bottom) / 2 - H / 2];
+}
+
 export default function AntiquitiesMap({ year, selectedId, onSelect, flyTarget }: Props) {
   const mapRef = useRef<MapRef>(null);
   const [iconsReady, setIconsReady] = useState(false);
@@ -123,7 +154,13 @@ export default function AntiquitiesMap({ year, selectedId, onSelect, flyTarget }
     const map = mapRef.current;
     if (!map) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    map.flyTo({ center: flyTarget.center, zoom: Math.max(map.getZoom(), flyTarget.zoom), duration: reduce ? 0 : 1600, essential: true });
+    map.flyTo({
+      center: flyTarget.center,
+      zoom: Math.max(map.getZoom(), flyTarget.zoom),
+      offset: visibleCentreOffset(),
+      duration: reduce ? 0 : 1600,
+      essential: true,
+    });
   }, [flyTarget]);
 
   const onLoad = useCallback(async () => {
@@ -144,7 +181,13 @@ export default function AntiquitiesMap({ year, selectedId, onSelect, flyTarget }
       const f = e.features?.[0];
       if (!f) return onSelect(null);
       onSelect(f.properties as unknown as SiteProps);
-      mapRef.current?.easeTo({ center: e.lngLat, duration: 450 });
+      // After the card has rendered, so the site is centred in the map it leaves visible. Zoomed out, the pan
+      // limits can stop a site near their edge from moving clear of the card, so step in a little.
+      const center = e.lngLat;
+      requestAnimationFrame(() => {
+        const map = mapRef.current;
+        if (map) map.easeTo({ center, zoom: Math.max(map.getZoom(), 7), offset: visibleCentreOffset(), duration: 450 });
+      });
     },
     [onSelect],
   );

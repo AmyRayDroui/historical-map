@@ -1,58 +1,101 @@
+<div align="center">
+
 # Antiquities Map
 
-A historic-styled map of Israel's archaeological sites. An era slider picks the period; each site is drawn as its era's outline icon, and sites with a known outline also show the polygon when you zoom in. Click a site for its card. Implements `PLAN.md`.
+**Five thousand years of the southern Levant on one old-world map.**
+Move through time from the Bronze Age to the end of the Ottoman era and watch the ruins, the kingdoms and even the names of the land change around you.
+
+<img src="docs/screenshots/hero.jpg" alt="The Antiquities Map in 150 CE: Roman sites across the land, the Roman Province of Arabia to the east, and the era timeline at the bottom" width="100%">
+
+</div>
+
+## What it is
+
+The Antiquities Map is an interactive map of the archaeological sites of Israel, the West Bank, Gaza, western Jordan, southern Lebanon and east Sinai, drawn as a parchment chart in ink and sepia.
+
+Pick a year on the timeline and the map shows that moment: the sites standing then, the realms that held the land, and the names its towns went by. In 150 CE Jerusalem is the Roman colony *Aelia Capitolina* and Ashkelon is *Ascalon*. Slide back to 800 BCE and they are *Yerushalayim* and *Ashqelon*, Gaza is *Azza*, and the borders are those of Israel, Judah, the Philistine cities, Moab and Edom.
+
+## Features
+
+### A timeline instead of a legend
+
+Fourteen eras, from Canaanite (3300 BCE) through Philistine, Phoenician, Israelite, Persian, Hellenistic, Hasmonean, Nabataean, Roman, Byzantine, Early Islamic, Crusader and Mamluk to Ottoman (1917 CE). Eras that overlapped show side by side, and every site wears the hand-drawn icon of the era that held it.
+
+<img src="docs/screenshots/iron-age.jpg" alt="The map in 800 BCE: Iron Age, Philistine and Phoenician eras lit on the timeline, with the realms of the time outlined" width="100%">
+
+### Places called by the names they bore
+
+The site card's title is the name the place had in the year you are looking at, with today's name underneath. Caesarea is *Straton's Tower*, then *Caesarea Maritima*, then *Qaysariyya*. Each card adds the eras the site spans, its dates, a summary from Wikipedia, and links to Wikipedia, Pleiades, Wikidata and OpenStreetMap.
+
+<img src="docs/screenshots/site-card.jpg" alt="The card for Caesarea Maritima, with its eras, dates and a summary, next to the site's outline on the map" width="100%">
+
+### Search in any language of the past
+
+Find a ruin or a town by its modern, Arabic or ancient name. Type "hieros" and Jerusalem comes up through *Hierosolyma*. Choosing a ruin flies the map to it, opens its card, and moves the timeline to an era in which it stood.
+
+<img src="docs/screenshots/search.jpg" alt="Searching for 'hieros' finds Jerusalem and the Old City of Jerusalem through their Greek name Hierosolyma" width="100%">
+
+### Realm borders through time
+
+The kingdoms, provinces and peoples of each era are drawn in coloured ink. Dashed lines mark borders known roughly, and dotted ones realms whose area is known but not their edges.
+
+### At home on a phone
+
+<img src="docs/screenshots/mobile.jpg" alt="The map on a phone, with the card for Petra as a bottom sheet under the site" width="260" align="right">
+
+On a phone the legend folds away, and a site's card slides up from the bottom without hiding the site itself. Turn the phone sideways and the timeline tightens to leave room for the map.
+
+The whole map is a static site with no server and no accounts. It keeps a strict Content-Security-Policy and needs no API keys.
+
+<br clear="right">
+
+## How it is made
+
+The map draws on open scholarship and open data, joined at build time into a few GeoJSON files:
+
+- **[OpenStreetMap](https://www.openstreetmap.org)**: the sites and their outlines (`historic=archaeological_site`).
+- **[Pleiades](https://pleiades.stoa.org)**: the periods in which each ancient place is attested.
+- **[Wikidata](https://www.wikidata.org)** and **Wikipedia**: names, descriptions, pictures and links.
+- **[Southern Levant Through Time](https://levantthroughtime.com)**: dated place names and the territories of each era.
+- **[OpenFreeMap](https://openfreemap.org)**: the terrain and water under it all, restyled as parchment with no roads, modern borders or modern names.
+
+The current build ships a hand-checked set of **171 sites**, each with the names it bore through time. The full pipeline (`npm run data`) pulls in every archaeological site OpenStreetMap knows in the region.
+
+### Built with
+
+[Next.js](https://nextjs.org) (static export) · [React](https://react.dev) · [MapLibre GL](https://maplibre.org) through [react-map-gl](https://visgl.github.io/react-map-gl/) · [Turf](https://turfjs.org) · TypeScript · Cinzel, EB Garamond and Frank Ruhl Libre type, with map label glyphs built from the same fonts.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 20.9 or later.
 
 ```bash
+git clone https://github.com/AmyRayDroui/historical-map.git
+cd historical-map
 npm install
-npm run data:sample   # offline seed (already committed in public/data)
-npm run dev           # http://localhost:3000
-npm run data          # real pipeline: Overpass + Wikidata + Pleiades → public/data
-npm run build         # static export to out/
+npm run dev
 ```
 
-## What is where
+Then open <http://localhost:3000>. The sample data is already in the repository, so nothing else needs downloading.
 
-| Path | Purpose |
-| --- | --- |
-| `lib/eras.ts` | The 14-era taxonomy, colours, tag lookup table, date-range → era mapping |
-| `scripts/build-data.ts` | Data pipeline (PLAN §5 step 2) |
-| `scripts/lib/*` | Overpass, Wikidata, Pleiades, study-region clip, Levant Through Time loader, output writer |
-| `scripts/make-sample-data.ts` | Offline seed of 171 sites, each with the names it bore through time |
-| `data/region.geojson` | Study-region clip polygon (Israel, West Bank, Gaza, western Jordan, southern Lebanon, east Sinai). Hand-drawn and generous |
-| `data/overrides.json` | Manual per-site fixes (see `data/README.md`) |
-| `lib/mapStyle.ts` | Parchment MapLibre style over OpenFreeMap tiles, serif labels |
-| `scripts/build-levant.ts` | `npm run levant`: reads Southern Levant Through Time and writes `public/data/places.geojson` (era-specific place names) and `public/data/realms.geojson` (territories per era) |
-| `scripts/make-glyphs.ts` | `npm run glyphs`: builds the serif label glyph stacks in `public/fonts` (see below) |
-| `components/` | Map, era slider, legend, site card, cartouche/compass/credits |
-| `public/icons/*.svg` | The 14 era icons. Drawn on a roundel in `components/era-icons.ts` |
+To build the static site into `out/`:
 
-## Config flags (PLAN §2)
+```bash
+npm run build
+```
 
-The study region is the Levant south of Sidon and west of 36.6°E, plus the Sinai east of 33.4°E.
-## The year timeline
+For GitHub Pages under a sub-path, build with `NEXT_PUBLIC_BASE_PATH=/repo-name`.
 
-The timeline picks a year, not an era. Every era in force shows at once (Hasmonean beside Nabataean, Philistine beside Phoenician and Iron Age), and a site appears when any of its eras is in force. A site wears the icon of the era that holds it: a local people or kingdom (`local` in `lib/eras.ts`) while it lasts, otherwise the era begun most recently.
+Commands for the data pipeline, the code layout and how each part works are in **[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)**.
 
-Each era is a bar in the era's colour, spanning its real `start` to `end`. Eras that overlap in time sit on separate levels (`laneEras` in `lib/eras.ts`), and the ones in force at the chosen year are filled in while the rest stay pale. Click or drag anywhere on the timeline to set the year. The time axis is piecewise linear (`AXIS_KNOTS` in `lib/eras.ts`), with the long Bronze Age squeezed so the shorter later periods stay readable. An era's `anchor` is where the legend jumps to when you click it.
+## What's next
 
-## Data model
+- A Hebrew interface, with right-to-left layout.
+- A two-handle range on the timeline, to show everything standing across a span of years.
+- The full OpenStreetMap dataset, with simplified outlines to keep the map fast.
 
-`public/data/sites-points.geojson` has one point per site (a centroid for polygon sites). `site-areas.geojson` holds polygons for the sites that have one. Both carry the same properties. A seed site's `names` is JSON of `[from, to, name]` spans: the site card's title is the name in use in the slider year, with today's Tel or place name (`name_en`) under it. An empty list means the ancient name is unknown. Eras are stored as a string like `|roman|byzantine|` (`eras_key`) because GeoJSON sources flatten array properties, and the map filter is `["in", "|roman|", ["get", "eras_key"]]`.
+## Credits
 
-Era sources, merged per site: OSM `historic:civilization` / `historic:period` / `start_date`, the Pleiades attested date range (joined through Wikidata P1584), the Wikidata inception year as a last resort, then `data/overrides.json`. Sites with no era are listed in `.cache/undated.txt`.
+Realm borders and place names: [Southern Levant Through Time](https://levantthroughtime.com) (CC BY 4.0). Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL), tiles by [OpenFreeMap](https://openfreemap.org). Periods: [Pleiades](https://pleiades.stoa.org) (CC BY). Names, images and text: [Wikidata](https://www.wikidata.org) (CC0) and Wikipedia (CC BY-SA). Fonts: Cinzel, EB Garamond, Frank Ruhl Libre and Noto Sans (SIL Open Font License).
 
-## Realm borders
-
-`public/data/realms.geojson` comes from the territories of [Southern Levant Through Time](https://levantthroughtime.com) (CC BY 4.0). Each territory carries the years it held (`t0`, `t1`), and the map shows those in force at the slider year. Umbrella empires are skipped in favour of their provinces. Dotted outlines mark schematic territories, dashed ones approximate territories. Realms may overlap.
-
-## Place names
-
-`public/data/places.geojson` carries each place's dated names (`names`), and the map picks the one in use at the slider year: primary names first, then the most recently adopted. Only attested names are drawn, so a place with no name in an era stays unlabelled. Undated names count as current from the earliest dated modern name, else 1800. Re-run `npm run levant` to rebuild both files. The basemap itself shows terrain and water only, with no roads, modern borders or modern place names.
-
-## Map label fonts
-
-The basemap labels only seas and lakes (EB Garamond Italic), and realm names use Cinzel. MapLibre fetches a whole `text-font` array as one path, so `npm run glyphs` writes each stack to `public/fonts/<A,B,C>/<range>.pbf`, merged per character: serif Latin, then Frank Ruhl Libre for Hebrew, then the vendored Noto Sans for everything else (Arabic labels stay sans). The output is committed. Re-run the script only after changing `FONTS` or `STACKS` in `scripts/make-glyphs.ts`, and keep the stacks in `lib/mapStyle.ts` in sync with `STACKS`. The fonts are OFL, and their licences are copied next to them.
-
-## Deploying
-
-`npm run build` writes `out/`. For GitHub Pages under a sub-path, build with `NEXT_PUBLIC_BASE_PATH=/repo-name`.
+Borders and dates are approximate, as the sources themselves say: this is a map for exploring, not a survey record.

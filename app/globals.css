@@ -565,10 +565,11 @@ a {
   padding-top: 6px;
 }
 
+/* Capitals only, so the space Cinzel keeps for descenders would leave the text high: more padding on top. */
 .about-link {
   position: static;
   display: inline-block;
-  padding: 3px 12px 4px;
+  padding: 4.5px 12px 2.5px;
   font-family: var(--font-display);
   font-size: 0.78rem;
   letter-spacing: 0.06em;
@@ -789,10 +790,11 @@ a {
     padding: 4px 8px;
   }
 
+  /* Title only (the subtitle is hidden): padded to centre the capitals, not the line box. */
   .cartouche {
     top: 10px;
     left: 10px;
-    padding: 7px 14px 9px;
+    padding: 9px 14px 7px;
   }
 
   .cartouche h1 {
@@ -832,13 +834,15 @@ a {
     display: block;
   }
 
+  /* A bottom sheet over the timeline (close it to get the timeline back), clear of the panels at the top. */
   .card {
+    z-index: 11;
     top: auto;
     right: 10px;
-    bottom: var(--bottom-h);
+    bottom: 10px;
     left: 10px;
     width: auto;
-    max-height: 42%;
+    max-height: min(50%, calc(100% - 170px));
     padding: 14px 16px 12px;
   }
 
@@ -871,6 +875,133 @@ a {
 @media (min-width: 768px) {
   .legend-list {
     display: block;
+  }
+}
+
+/* ---------- short screens (phones held sideways) ---------- */
+
+/* One row of panels at the top, the legend folded, a compact timeline, and the site card as a side panel. */
+@media (max-height: 500px) {
+  :root {
+    --bottom-h: 140px;
+  }
+
+  .compass {
+    display: none;
+  }
+
+  .cartouche {
+    top: 8px;
+    left: 8px;
+    padding: 6.5px 12px 4.5px;
+  }
+
+  .cartouche h1 {
+    font-size: 1rem;
+  }
+
+  .cartouche p {
+    display: none;
+  }
+
+  .search {
+    top: 8px;
+    left: 210px;
+    right: 52px;
+    width: auto;
+    max-width: 360px;
+    padding: 2px 8px;
+  }
+
+  .search input {
+    font-size: 0.95rem;
+  }
+
+  .search-list {
+    max-height: calc(100vh - 70px);
+  }
+
+  .legend {
+    top: 54px;
+    left: 8px;
+    width: min(60vw, 280px);
+    max-height: calc(100% - 54px - var(--bottom-h));
+    padding: 4px 8px;
+  }
+
+  .legend-toggle {
+    display: block;
+    width: 100%;
+    padding: 1px 4px;
+    border: 0;
+    background: none;
+    text-align: left;
+    font-family: var(--font-display);
+    letter-spacing: 0.04em;
+    cursor: pointer;
+  }
+
+  .legend-list {
+    display: none;
+    margin-top: 4px;
+  }
+
+  .legend.open .legend-list {
+    display: block;
+  }
+
+  /* Below the search row and beside the zoom buttons, down over the timeline's right end. */
+  .card {
+    z-index: 11;
+    top: 54px;
+    right: 52px;
+    bottom: 8px;
+    left: auto;
+    width: min(340px, 48%);
+    max-height: none;
+    padding: 12px 14px 10px;
+  }
+
+  .card-image {
+    max-height: 110px;
+  }
+
+  .bottom {
+    padding: 0 8px 2px;
+  }
+
+  .slider {
+    --lane-h: 16px;
+    padding: 5px 14px 4px;
+  }
+
+  .slider-head {
+    margin-bottom: 2px;
+  }
+
+  .slider-era {
+    font-size: 0.95rem;
+  }
+
+  .slider-active {
+    font-size: 0.85rem;
+  }
+
+  .tl-bar {
+    font-size: 0.62rem;
+  }
+
+  .tl-axis-label {
+    font-size: 0.62rem;
+  }
+
+  .credits {
+    padding-top: 3px;
+  }
+
+  .about-link {
+    padding: 2.5px 10px 0.5px;
+    font-size: 0.7rem;
   }
 }
 

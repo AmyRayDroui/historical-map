@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The "AR" monogram from the Portfolio logo, struck on a parchment seal in the map's inks. -->
+  <defs>
+    <radialGradient id="paper" cx="50%" cy="45%" r="55%">
+      <stop offset="0.6" stop-color="#f4ead0"/>
+      <stop offset="1" stop-color="#d9c596"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30.5" fill="url(#paper)" stroke="#2b2118" stroke-width="2.4"/>
+  <circle cx="32" cy="32" r="27.4" fill="none" stroke="#2b2118" stroke-width="0.8" stroke-opacity="0.7"/>
+  <circle cx="32" cy="32" r="25.6" fill="none" stroke="#5a4733" stroke-width="0.7" stroke-dasharray="0.3 1.7" stroke-linecap="round"/>
+  <g transform="translate(2.3 2.3) scale(0.118)" fill="none" stroke="#7a2e22" stroke-linejoin="bevel">
+    <g stroke-width="33" stroke-linecap="butt">
+      <path d="M 250.63 387.147 L 250.63 108 L 91.83 387.147"/>
+      <path d="M 250 268.343 L 170.582 268.343"/>
+      <path d="M 326.357 268.636 L 255 268.636"/>
+      <path d="M 326.517 119.407 L 250 119.407"/>
+      <path d="M 260.25 119.407 L 260.25 387.147"/>
+      <path d="M 326.194 119.4 C 383.146 119.155 419.195 180.942 390.319 231.176 C 377.282 254.261 351.995 267.408 325.623 268.653"/>
+      <path d="M 326.854 268.56 C 366.312 274.356 397.746 356.164 412.137 386.308"/>
+    </g>
+    <!-- chiselled serifs at the feet -->
+    <g stroke-width="16" stroke-linecap="butt">
+      <path d="M 62 380 L 122 380"/>
+      <path d="M 212 380 L 300 380"/>
+      <path d="M 386 380 L 440 380"/>
+    </g>
+  </g>
+</svg>
