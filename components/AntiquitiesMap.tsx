@@ -21,6 +21,8 @@ interface Props {
   year: number;
   selectedId: string | null;
   onSelect: (site: SiteProps | null) => void;
+  /** Where to fly next; a new object each time, so the same place can be sought twice. */
+  flyTarget?: { center: [number, number]; zoom: number } | null;
 }
 
 // The study region (data/region.geojson): Israel, the West Bank, Gaza, western Jordan, southern Lebanon and
@@ -50,7 +52,7 @@ function nameAt(names: NameSpan[], year: number): string | null {
 
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
 
-export default function AntiquitiesMap({ year, selectedId, onSelect }: Props) {
+export default function AntiquitiesMap({ year, selectedId, onSelect, flyTarget }: Props) {
   const mapRef = useRef<MapRef>(null);
   const [iconsReady, setIconsReady] = useState(false);
   const [cursor, setCursor] = useState("");
@@ -115,6 +117,14 @@ export default function AntiquitiesMap({ year, selectedId, onSelect }: Props) {
     }),
     [],
   );
+
+  useEffect(() => {
+    if (!flyTarget) return;
+    const map = mapRef.current;
+    if (!map) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.flyTo({ center: flyTarget.center, zoom: Math.max(map.getZoom(), flyTarget.zoom), duration: reduce ? 0 : 1600, essential: true });
+  }, [flyTarget]);
 
   const onLoad = useCallback(async () => {
     const map = mapRef.current?.getMap();
