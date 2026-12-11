@@ -28,13 +28,7 @@ npm run build         # static export to out/
 
 ## Config flags (PLAN §2)
 
-The study region is the Levant south of Sidon and west of 36.6°E, plus the Sinai east of 33.4°E. The Golan Heights are included. Leave them out with:
-
-```bash
-npm run data -- --no-golan        # or INCLUDE_GOLAN=0
-npm run levant -- --refresh       # re-download the Levant Through Time data (cached in .cache/levant/)
-```
-
+The study region is the Levant south of Sidon and west of 36.6°E, plus the Sinai east of 33.4°E.
 ## The year timeline
 
 The timeline picks a year, not an era. Every era in force shows at once (Hasmonean beside Nabataean, Philistine beside Phoenician and Iron Age), and a site appears when any of its eras is in force. A site wears the icon of the era that holds it: a local people or kingdom (`local` in `lib/eras.ts`) while it lasts, otherwise the era begun most recently.
@@ -62,8 +56,3 @@ The basemap labels only seas and lakes (EB Garamond Italic), and realm names use
 ## Deploying
 
 `npm run build` writes `out/`. For GitHub Pages under a sub-path, build with `NEXT_PUBLIC_BASE_PATH=/repo-name`.
-
-## Not done yet
-
-- Hebrew/RTL i18n (PLAN step 9) and the optional two-handle range mode.
-- Polygon simplification for the full dataset (check the size of `site-areas.geojson` after `npm run data`).
