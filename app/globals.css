@@ -11,7 +11,7 @@
   --bronze: #96723e;
   --bronze-lo: #5e4524;
   --era: #9e2f35; /* set per active era from React */
-  --bottom-h: 260px; /* room kept clear for the timeline and credits */
+  --bottom-h: 210px; /* room kept clear for the timeline and the About link */
   --font-display: "Cinzel", Georgia, serif;
   --font-body: "EB Garamond", "Frank Ruhl Libre", Georgia, serif;
 }
@@ -215,6 +215,118 @@ a {
   font-size: 0.85rem;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- search: an engraved plate at the top of the map ---------- */
+
+.search {
+  top: 16px;
+  left: max(calc(50% - 170px), 400px);
+  width: min(340px, calc(100% - 400px - 150px));
+  padding: 6px 10px;
+  z-index: 12;
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.search-field:focus-within {
+  border-bottom-color: var(--era);
+  box-shadow: 0 1px 0 var(--era);
+}
+
+.search-glass {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-soft);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0 3px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+}
+
+.search input::placeholder {
+  font-style: italic;
+  color: var(--ink-soft);
+  opacity: 0.8;
+}
+
+.search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  cursor: pointer;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path d='M4 4l12 12M16 4L4 16' stroke='%235a4733' stroke-width='2.4' stroke-linecap='round'/></svg>") center / contain no-repeat;
+}
+
+.search-list {
+  max-height: min(60vh, 420px);
+  margin: 6px 0 2px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.search-hit {
+  display: grid;
+  gap: 1px;
+  padding: 5px 8px;
+  border-radius: 2px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.search-hit[aria-selected="true"] {
+  background: color-mix(in srgb, var(--era) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--era);
+}
+
+.search-hit + .search-hit {
+  border-top: 1px dotted color-mix(in srgb, var(--ink-soft) 50%, transparent);
+}
+
+.search-hit-name {
+  font-size: 1rem;
+}
+
+.search-hit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.search-hit-meta em::after {
+  content: " ·";
+  font-style: normal;
+}
+
+.search-hit-kind {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.search-empty {
+  padding: 6px 8px;
+  font-style: italic;
+  color: var(--ink-soft);
 }
 
 /* ---------- bottom: slider and credits ---------- */
@@ -449,21 +561,102 @@ a {
 }
 
 .credits {
-  max-width: 980px;
   margin: 0;
   padding-top: 6px;
-  font-size: 0.74rem;
-  line-height: 1.3;
-  text-align: center;
+}
+
+.about-link {
+  position: static;
+  display: inline-block;
+  padding: 3px 12px 4px;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.about-link:hover {
+  color: var(--oxblood);
+}
+
+.about-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---------- about page ---------- */
+
+.about {
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 40px 16px;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgba(92, 62, 24, 0.3) 100%),
+    var(--paper);
+}
+
+.about-plate {
+  position: relative;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 26px 34px 30px;
+  line-height: 1.55;
+}
+
+.about-back {
+  font-style: italic;
+  text-decoration: none;
+}
+
+.about-plate h1 {
+  margin: 14px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.7rem;
+  letter-spacing: 0.05em;
+}
+
+.about-lede {
+  margin: 4px 0 18px;
+  padding-top: 6px;
+  border-top: 2px solid var(--oxblood);
+  font-style: italic;
   color: var(--ink-soft);
-  text-shadow: 0 0 4px var(--paper), 0 0 4px var(--paper);
 }
 
-.credits a {
-  color: inherit;
+.about-plate h2 {
+  margin: 22px 0 6px;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
 }
 
-.credits code {
+.about-plate p {
+  margin: 0;
+}
+
+.about-plate ul {
+  margin: 0;
+  padding-left: 1.2em;
+  list-style: "❧  ";
+}
+
+.about-plate li + li {
+  margin-top: 4px;
+}
+
+.about-plate li::marker {
+  color: var(--oxblood);
+}
+
+.about-note {
+  padding: 8px 12px;
+  border: 1px dotted var(--ink-soft);
+  font-style: italic;
+}
+
+.about-plate code {
   font-size: 0.9em;
   background: rgba(43, 33, 24, 0.08);
   padding: 0 3px;
@@ -512,10 +705,20 @@ a {
   line-height: 1.25;
 }
 
-.card-he {
-  margin: 0 0 6px;
-  font-size: 1.15rem;
-  text-align: left;
+.card-today {
+  margin: 0 32px 4px 0;
+  font-style: italic;
+  color: var(--ink-soft);
+  line-height: 1.3;
+}
+
+.card-today-label {
+  margin-right: 2px;
+  font-family: var(--font-display);
+  font-style: normal;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .chips {
@@ -578,6 +781,14 @@ a {
     display: none;
   }
 
+  .search {
+    top: 64px;
+    left: 10px;
+    right: 52px;
+    width: auto;
+    padding: 4px 8px;
+  }
+
   .cartouche {
     top: 10px;
     left: 10px;
@@ -593,10 +804,10 @@ a {
   }
 
   .legend {
-    top: 64px;
+    top: 116px;
     left: 10px;
     width: min(86vw, 300px);
-    max-height: calc(100% - 64px - var(--bottom-h));
+    max-height: calc(100% - 116px - var(--bottom-h));
     padding: 6px 8px;
   }
 
@@ -632,7 +843,7 @@ a {
   }
 
   :root {
-    --bottom-h: 240px;
+    --bottom-h: 190px;
   }
 
   .slider {
@@ -654,10 +865,6 @@ a {
 
   .bottom {
     padding: 0 10px 4px;
-  }
-
-  .credits {
-    font-size: 0.66rem;
   }
 }
 

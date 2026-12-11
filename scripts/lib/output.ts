@@ -24,8 +24,9 @@ function props(s: Site) {
     has_polygon: !!s.polygon,
     rank: rank(s),
   };
-  const opt = { name_he: s.name_he, name_ar: s.name_ar, description: s.description, image: s.image, wikipedia: s.wikipedia, pleiades: s.pleiades, wikidata: s.wikidata, osm: s.osm };
+  const opt = { name_ar: s.name_ar, description: s.description, image: s.image, wikipedia: s.wikipedia, pleiades: s.pleiades, wikidata: s.wikidata, osm: s.osm };
   for (const [k, v] of Object.entries(opt)) if (v) p[k] = v;
+  if (s.names) p.names = JSON.stringify(s.names); // a string: MapLibre hands nested arrays back as JSON anyway
   if (s.start !== undefined) p.start = s.start;
   if (s.end !== undefined) p.end = s.end;
   return p;

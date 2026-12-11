@@ -3,7 +3,6 @@ import { fetchRetry } from "./http";
 export interface WikidataInfo {
   qid: string;
   en?: string;
-  he?: string;
   ar?: string;
   description?: string;
   image?: string;
@@ -16,10 +15,9 @@ const ENDPOINT = "https://query.wikidata.org/sparql";
 const BATCH = 100;
 
 function query(ids: string[]) {
-  return `SELECT ?item ?en ?he ?ar ?desc ?image ?pleiades ?wp ?inception WHERE {
+  return `SELECT ?item ?en ?ar ?desc ?image ?pleiades ?wp ?inception WHERE {
   VALUES ?item { ${ids.map((q) => `wd:${q}`).join(" ")} }
   OPTIONAL { ?item rdfs:label ?en FILTER(LANG(?en) = "en") }
-  OPTIONAL { ?item rdfs:label ?he FILTER(LANG(?he) = "he") }
   OPTIONAL { ?item rdfs:label ?ar FILTER(LANG(?ar) = "ar") }
   OPTIONAL { ?item schema:description ?desc FILTER(LANG(?desc) = "en") }
   OPTIONAL { ?item wdt:P18 ?image }
@@ -49,7 +47,6 @@ export async function fetchWikidata(qids: string[]): Promise<Map<string, Wikidat
         const cur = out.get(qid) ?? { qid };
         // Several rows per item (multiple images etc.): keep the first value seen for each field.
         cur.en ??= b.en?.value;
-        cur.he ??= b.he?.value;
         cur.ar ??= b.ar?.value;
         cur.description ??= b.desc?.value;
         cur.image ??= b.image?.value.replace(/^http:/, "https:");
